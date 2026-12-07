@@ -11,34 +11,72 @@
 html,body{margin:0;height:100%;background:#07142B;color:#fff;font-family:Arial,sans-serif}
 .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center}
 .w img{width:120px;height:120px;border-radius:26px}
-.b{display:block;width:260px;max-width:90%;padding:13px;border-radius:10px;font-size:16px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
-.r{background:#C8102E;color:#fff}.g{background:#fff;color:#07142B}
-.s{font-size:13px;opacity:.8;max-width:300px}
+.b{display:block;width:260px;max-width:90%;padding:13px;border-radius:10px;font-size:16px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.r{background:#C8102E;color:#fff}.g{background:#fff;color:#07142B}.l{background:transparent;color:#fff;font-weight:400;text-decoration:underline;font-size:14px}
+.s{font-size:13px;opacity:.85;max-width:300px;line-height:1.4}
 </style></head><body>
 <div class="w"><img src="icon-192.png" alt="MAYO Transport">
 <div id="t">MAYO Transport</div>
 <a class="b r" id="abrir" href="https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec">Abrir panel</a>
 <button class="b g" id="inst" hidden>Instalar app</button>
+<button class="b g" id="avisos" hidden>Activar avisos</button>
+<button class="b l" id="ahora" hidden>Ahora no</button>
 <div class="s" id="ayuda">Para instalarla: toca ⋮ y elige "Instalar app".</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 var PANEL="https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec";
+var VAPID="BFT3KConVEyMDtNojfj08DxzNTa5uwFxyorO0mqRU0GcEq41MNFAESw6x0aYgwTpi43uq68EISRB7AyBaLglgFw";
+var CFG={apiKey:"AIzaSyA_Xr1PuP9zbI3MK7JrR7I-lb3UMmvc2SA",authDomain:"mayo-transport.firebaseapp.com",projectId:"mayo-transport",storageBucket:"mayo-transport.firebasestorage.app",messagingSenderId:"467067685933",appId:"1:467067685933:web:f4679aa036df946465bca4"};
+function $(i){return document.getElementById(i)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 var movil=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-if(standalone){                                 // abierta desde el ícono instalada
-  if(movil){                                    // celular: entra directo al panel (más rápido y estable)
-    document.getElementById('t').textContent='Abriendo MAYO Transport…';
-    document.getElementById('ayuda').style.display='none';document.getElementById('abrir').style.display='none';
-    setTimeout(function(){location.replace(PANEL)},300);
-  }else{                                        // computadora: panel dentro de la app, sin la barra de Chrome
+var soporta=('serviceWorker' in navigator)&&('Notification' in window)&&('PushManager' in window);
+var regSW=null;
+if('serviceWorker' in navigator){regSW=navigator.serviceWorker.register('sw.js').catch(function(){return null});}
+
+function abrirPanel(token){location.replace(token?PANEL+'?fcm='+encodeURIComponent(token):PANEL)}
+
+function activarAvisos(){
+  var btn=$('avisos');btn.disabled=true;$('ayuda').textContent='Pidiendo permiso…';
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){$('ayuda').textContent='No se dio permiso. Puedes activarlo después en los ajustes del sitio.';btn.disabled=false;return;}
+    $('ayuda').textContent='Activando…';
+    return navigator.serviceWorker.ready.then(function(reg){
+      if(!firebase.apps.length)firebase.initializeApp(CFG);
+      return firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+    }).then(function(token){
+      if(!token)throw new Error('Sin token');
+      ls('mt_fcm',token);abrirPanel(token);
+    });
+  }).catch(function(e){$('ayuda').textContent='No se pudo activar: '+(e&&e.message||e);btn.disabled=false;});
+}
+$('avisos').addEventListener('click',activarAvisos);
+$('ahora').addEventListener('click',function(){ls('mt_noavisos','1');abrirPanel()});
+
+if(standalone){                                   // abierta desde el ícono instalada
+  if(movil){                                      // celular
+    $('abrir').hidden=true;
+    var yaTiene=ls('mt_fcm')||ls('mt_noavisos')||!soporta||(window.Notification&&Notification.permission==='denied');
+    if(yaTiene){$('t').textContent='Abriendo MAYO Transport…';$('ayuda').hidden=true;setTimeout(function(){abrirPanel()},300);}
+    else{                                         // primera vez: ofrece activar los avisos
+      $('t').textContent='¿Quieres recibir avisos de MAYO Transport?';
+      $('ayuda').textContent='Te avisamos cuando se cobre un flete, se pague a un chofer o haya pendientes.';
+      $('avisos').hidden=false;$('ahora').hidden=false;
+    }
+  }else{                                          // computadora: panel dentro de la app, sin la barra de Chrome
     document.body.innerHTML='';document.body.style.cssText='margin:0;background:#07142B';
     var f=document.createElement('iframe');f.src=PANEL;f.title='MAYO Transport';
     f.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#fff';
     document.body.appendChild(f);
   }
+}else{                                            // abierta en el navegador
+  if(soporta&&!ls('mt_fcm'))$('avisos').hidden=false;
+  else if(ls('mt_fcm'))$('ayuda').textContent='Avisos activados en este aparato. Para instalarla: toca ⋮ y elige "Instalar app".';
 }
 var ev=null;
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;document.getElementById('inst').hidden=false;});
-document.getElementById('inst').addEventListener('click',function(){if(ev){ev.prompt();ev=null;this.hidden=true;}});
-window.addEventListener('appinstalled',function(){document.getElementById('ayuda').textContent='Listo. Abre MAYO Transport desde el ícono en tu pantalla.';});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;$('inst').hidden=false;});
+$('inst').addEventListener('click',function(){if(ev){ev.prompt();ev=null;this.hidden=true;}});
+window.addEventListener('appinstalled',function(){$('ayuda').textContent='Listo. Abre MAYO Transport desde el ícono en tu pantalla.';});
 </script></body></html>
