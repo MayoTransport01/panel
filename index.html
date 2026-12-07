@@ -70,7 +70,7 @@ if(standalone){                                   // abierta desde el ícono ins
     }
   }else{                                          // computadora: panel dentro de la app, sin la barra de Chrome
     document.body.innerHTML='';document.body.style.cssText='margin:0;background:#07142B';
-    var f=document.createElement('iframe');f.src=PANEL;f.title='MAYO Transport';
+    var f=document.createElement('iframe');f.src=urlPanel();f.title='MAYO Transport';
     f.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#fff';
     document.body.appendChild(f);
   }
@@ -82,4 +82,19 @@ var ev=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;$('inst').hidden=false;});
 $('inst').addEventListener('click',function(){if(ev){ev.prompt();ev=null;this.hidden=true;}});
 window.addEventListener('appinstalled',function(){$('ayuda').textContent='Listo. Abre MAYO Transport desde el ícono en tu pantalla.';});
+
+// Avisos con la app abierta (en primer plano FCM los entrega a la página, no los muestra solo)
+(function(){
+  if(!soporta||!window.Notification||Notification.permission!=='granted'||!ls('mt_fcm'))return;
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(CFG);
+    firebase.messaging().onMessage(function(p){
+      var n=p.notification||p.data||{};
+      try{
+        var x=new Notification(n.title||'MAYO Transport',{body:n.body||'',icon:'icon-192.png',tag:'mt-'+Date.now()});
+        x.onclick=function(){window.focus();x.close();};
+      }catch(e){}
+    });
+  }catch(e){}
+})();
 </script></body></html>
