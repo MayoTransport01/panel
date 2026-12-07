@@ -8,13 +8,28 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 html,body{margin:0;height:100%;background:#07142B;color:#fff;font-family:Arial,sans-serif}
-.w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center}
 .w img{width:120px;height:120px;border-radius:26px}
-.w a{color:#fff;font-size:14px}
+.b{display:block;width:260px;max-width:90%;padding:13px;border-radius:10px;font-size:16px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.r{background:#C8102E;color:#fff}.g{background:#fff;color:#07142B}
+.s{font-size:13px;opacity:.8;max-width:300px}
 </style></head><body>
-<div class="w"><img src="icon-192.png" alt="MAYO Transport"><div>Abriendo MAYO Transport…</div>
-<a href="https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec">Si no abre, toca aquí</a></div>
+<div class="w"><img src="icon-192.png" alt="MAYO Transport">
+<div id="t">MAYO Transport</div>
+<a class="b r" id="abrir" href="https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec">Abrir panel</a>
+<button class="b g" id="inst" hidden>Instalar app</button>
+<div class="s" id="ayuda">Para instalarla: toca ⋮ y elige "Instalar app".</div></div>
 <script>
+var PANEL="https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec";
+var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
-setTimeout(function(){location.replace("https://script.google.com/macros/s/AKfycbwqUx5yYe7diBeu3fIaM7ieh3pCitXCLKl6jWPnjDtnaMTPtSorRRskDdIf1IKRgjyMEQ/exec");},600);
+if(standalone){                                 // abierta desde el ícono: entra directo al panel
+  document.getElementById('t').textContent='Abriendo MAYO Transport…';
+  document.getElementById('ayuda').style.display='none';document.getElementById('abrir').style.display='none';
+  setTimeout(function(){location.replace(PANEL)},300);
+}
+var ev=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;document.getElementById('inst').hidden=false;});
+document.getElementById('inst').addEventListener('click',function(){if(ev){ev.prompt();ev=null;this.hidden=true;}});
+window.addEventListener('appinstalled',function(){document.getElementById('ayuda').textContent='Listo. Abre MAYO Transport desde el ícono en tu pantalla.';});
 </script></body></html>
