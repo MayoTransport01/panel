@@ -36,7 +36,10 @@ var soporta=('serviceWorker' in navigator)&&('Notification' in window)&&('PushMa
 var regSW=null;
 if('serviceWorker' in navigator){regSW=navigator.serviceWorker.register('sw.js').catch(function(){return null});}
 
-function abrirPanel(token){location.replace(token?PANEL+'?fcm='+encodeURIComponent(token):PANEL)}
+// Siempre manda el token guardado: así el panel registra (o re-registra) este aparato cada vez que se abre la app
+function urlPanel(token){token=token||ls('mt_fcm');return token?PANEL+'?fcm='+encodeURIComponent(token):PANEL}
+function abrirPanel(token){location.replace(urlPanel(token))}
+document.getElementById('abrir').href=urlPanel();
 
 function activarAvisos(){
   var btn=$('avisos');btn.disabled=true;$('ayuda').textContent='Pidiendo permiso…';
